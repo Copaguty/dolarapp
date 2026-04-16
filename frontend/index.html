@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DólarApp – Mercado de Cambio Bolivia</title>
+  <style>
+    /* ─── Variables y Reset ──────────────────────────────────────────────── */
+    :root {
+      --primary: #1a56db;
+      --primary-dark: #1340b0;
+      --secondary: #0ea5e9;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --bg: #f0f4f8;
+      --card: #ffffff;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 12px;
+      --shadow: 0 2px 12px rgba(0,0,0,0.08);
+      --shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+           background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* ─── Layout ─────────────────────────────────────────────────────────── */
+    .navbar {
+      background: var(--primary);
+      color: white;
+      padding: 0 24px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      position: sticky; top: 0; z-index: 100;
+    }
+    .navbar-brand { font-size: 1.4rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .navbar-brand span { font-size: 1.6rem; }
+    .nav-actions { display: flex; gap: 8px; align-items: center; }
+    .nav-user { font-size: 0.85rem; opacity: 0.9; }
+
+    .container { max-width: 1100px; margin: 0 auto; padding: 24px 16px; }
+    .tabs { display: flex; gap: 4px; background: var(--card); padding: 6px;
+            border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 24px; }
+    .tab { flex: 1; padding: 10px; border: none; background: transparent; cursor: pointer;
+           border-radius: 8px; font-size: 0.9rem; font-weight: 500; color: var(--text-muted);
+           transition: all 0.2s; }
+    .tab.active { background: var(--primary); color: white; }
+    .tab:hover:not(.active) { background: var(--bg); color: var(--text); }
+
+    /* ─── Cards ──────────────────────────────────────────────────────────── */
+    .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
+            padding: 20px; }
+    .card-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 16px;
+                  display: flex; align-items: center; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+
+    /* ─── Rate Cards ─────────────────────────────────────────────────────── */
+    .rate-card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
+                 padding: 20px; border-left: 4px solid var(--primary); }
+    .rate-label { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;
+                  letter-spacing: 0.5px; margin-bottom: 6px; }
+    .rate-value { font-size: 2.2rem; font-weight: 700; color: var(--primary); }
+    .rate-sub { font-size: 0.8rem; color: var(--text-muted); margin-top: 4px; }
+    .rate-card.paralelo { border-color: var(--warning); }
+    .rate-card.paralelo .rate-value { color: var(--warning); }
+    .rate-card.librecambista { border-color: var(--success); }
+    .rate-card.librecambista .rate-value { color: var(--success); }
+
+    /* ─── Forms ──────────────────────────────────────────────────────────── */
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: 0.85rem; font-weight: 500; margin-bottom: 5px; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 0.95rem; transition: border 0.2s;
+      background: white; color: var(--text);
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
+    textarea { resize: vertical; min-height: 80px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    /* ─── Buttons ────────────────────────────────────────────────────────── */
+    .btn { padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer;
+           font-size: 0.9rem; font-weight: 500; transition: all 0.2s; display: inline-flex;
+           align-items: center; gap: 6px; }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-success { background: var(--success); color: white; }
+    .btn-outline { background: transparent; color: var(--primary); border: 1px solid var(--primary); }
+    .btn-sm { padding: 6px 12px; font-size: 0.82rem; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-full { width: 100%; justify-content: center; }
+
+    /* ─── Offer Cards ────────────────────────────────────────────────────── */
+    .offer-card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
+                  padding: 16px; border-top: 3px solid var(--border); }
+    .offer-card.compra { border-color: var(--success); }
+    .offer-card.venta { border-color: var(--primary); }
+    .offer-type-badge { display: inline-block; padding: 3px 10px; border-radius: 20px;
+                        font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
+    .badge-compra { background: #dcfce7; color: var(--success); }
+    .badge-venta { background: #dbeafe; color: var(--primary); }
+    .offer-amount { font-size: 1.4rem; font-weight: 700; margin: 8px 0 4px; }
+    .offer-rate { font-size: 0.95rem; color: var(--text-muted); }
+    .offer-meta { display: flex; gap: 12px; margin-top: 10px; font-size: 0.8rem; color: var(--text-muted); }
+    .offer-meta span { display: flex; align-items: center; gap: 4px; }
+    .offer-actions { display: flex; gap: 8px; margin-top: 12px; }
+
+    /* ─── Auth ────────────────────────────────────────────────────────────── */
+    .auth-container { max-width: 420px; margin: 60px auto; padding: 0 16px; }
+    .auth-logo { text-align: center; margin-bottom: 24px; }
+    .auth-logo h1 { font-size: 2rem; color: var(--primary); }
+    .auth-logo p { color: var(--text-muted); margin-top: 4px; }
+    .auth-tabs { display: flex; margin-bottom: 20px; border-bottom: 2px solid var(--border); }
+    .auth-tab { flex: 1; padding: 12px; border: none; background: transparent; cursor: pointer;
+                font-size: 1rem; font-weight: 500; color: var(--text-muted); }
+    .auth-tab.active { color: var(--primary); border-bottom: 2px solid var(--primary); margin-bottom: -2px; }
+
+    /* ─── Calculator ─────────────────────────────────────────────────────── */
+    .calc-result { background: linear-gradient(135deg, var(--primary), var(--secondary));
+                   color: white; border-radius: var(--radius); padding: 20px; text-align: center;
+                   margin-top: 16px; }
+    .calc-result .amount { font-size: 2rem; font-weight: 700; }
+    .calc-result .label { font-size: 0.85rem; opacity: 0.85; margin-top: 4px; }
+
+    /* ─── Alerts ─────────────────────────────────────────────────────────── */
+    .alert { padding: 12px 16px; border-radius: 8px; font-size: 0.9rem; margin-bottom: 14px; }
+    .alert-error { background: #fee2e2; color: var(--danger); border: 1px solid #fecaca; }
+    .alert-success { background: #dcfce7; color: var(--success); border: 1px solid #bbf7d0; }
+    .alert-info { background: #dbeafe; color: var(--primary); border: 1px solid #bfdbfe; }
+
+    /* ─── Filters ────────────────────────────────────────────────────────── */
+    .filters { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+    .filters input, .filters select { width: auto; flex: 1; min-width: 140px; }
+
+    /* ─── Empty state ────────────────────────────────────────────────────── */
+    .empty { text-align: center; padding: 48px 20px; color: var(--text-muted); }
+    .empty-icon { font-size: 3rem; margin-bottom: 12px; }
+
+    /* ─── Loading ────────────────────────────────────────────────────────── */
+    .spinner { border: 3px solid var(--border); border-top: 3px solid var(--primary);
+               border-radius: 50%; width: 32px; height: 32px; animation: spin 0.8s linear infinite;
+               margin: 32px auto; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ─── Section header ─────────────────────────────────────────────────── */
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .section-title { font-size: 1.2rem; font-weight: 600; }
+    .update-time { font-size: 0.78rem; color: var(--text-muted); }
+
+    @media (max-width: 600px) {
+      .form-row { grid-template-columns: 1fr; }
+      .tabs { flex-wrap: wrap; }
+      .filters { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.development.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.development.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState, useEffect, useCallback, createContext, useContext } = React;
+
+    // ─── Config ───────────────────────────────────────────────────────────────
+    const API = "http://localhost:3001/api";
+
+    // ─── API Service ──────────────────────────────────────────────────────────
+    const apiCall = async (endpoint, options = {}) => {
+      const token = localStorage.getItem("dolarapp_token");
+      const res = await fetch(`${API}${endpoint}`, {
+        headers: {
+          "Content-Type": "application/json",
+          ...(token && { Authorization: `Bearer ${token}` }),
+        },
+        ...options,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Error en la solicitud");
+      return data;
+    };
+
+    // ─── Auth Context ─────────────────────────────────────────────────────────
+    const AuthCtx = createContext(null);
+    const useAuth = () => useContext(AuthCtx);
+
+    const AuthProvider = ({ children }) => {
+      const [user, setUser] = useState(null);
+      const [loading, setLoading] = useState(true);
+
+      useEffect(() => {
+        const token = localStorage.getItem("dolarapp_token");
+        if (token) {
+          apiCall("/auth/me")
+            .then(setUser)
+            .catch(() => localStorage.removeItem("dolarapp_token"))
+            .finally(() => setLoading(false));
+        } else setLoading(false);
+      }, []);
+
+      const login = async (creds) => {
+        const data = await apiCall("/auth/login", { method: "POST", body: JSON.stringify(creds) });
+        localStorage.setItem("dolarapp_token", data.token);
+        setUser(data.user);
+      };
+
+      const register = async (userData) => {
+        const data = await apiCall("/auth/register", { method: "POST", body: JSON.stringify(userData) });
+        localStorage.setItem("dolarapp_token", data.token);
+        setUser(data.user);
+      };
+
+      const logout = () => { localStorage.removeItem("dolarapp_token"); setUser(null); };
+
+      if (loading) return <div style={{textAlign:"center",paddingTop:80}}><div className="spinner"/><p style={{color:"#64748b"}}>Cargando...</p></div>;
+      return <AuthCtx.Provider value={{ user, login, register, logout }}>{children}</AuthCtx.Provider>;
+    };
+
+    // ─── Auth Screen ──────────────────────────────────────────────────────────
+    const AuthScreen = () => {
+      const { login, register } = useAuth();
+      const [tab, setTab] = useState("login");
+      const [form, setForm] = useState({ name: "", email: "", password: "", phone: "" });
+      const [error, setError] = useState("");
+      const [loading, setLoading] = useState(false);
+
+      const handle = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+
+      const submit = async (e) => {
+        e.preventDefault();
+        setError(""); setLoading(true);
+        try {
+          if (tab === "login") await login({ email: form.email, password: form.password });
+          else await register(form);
+        } catch (err) { setError(err.message); }
+        finally { setLoading(false); }
+      };
+
+      return (
+        <div className="auth-container">
+          <div className="auth-logo">
+            <h1>💵 DólarApp</h1>
+            <p>Plataforma de Conversión y Mercado de Cambio Bolivia</p>
+          </div>
+          <div className="card">
+            <div className="auth-tabs">
+              <button className={`auth-tab ${tab==="login"?"active":""}`} onClick={() => { setTab("login"); setError(""); }}>Iniciar Sesión</button>
+              <button className={`auth-tab ${tab==="register"?"active":""}`} onClick={() => { setTab("register"); setError(""); }}>Registrarse</button>
+            </div>
+            {error && <div className="alert alert-error">⚠️ {error}</div>}
+            <form onSubmit={submit}>
+              {tab === "register" && (
+                <>
+                  <div className="form-group">
+                    <label>Nombre completo</label>
+                    <input name="name" placeholder="Juan Pérez" value={form.name} onChange={handle} required />
+                  </div>
+                  <div className="form-group">
+                    <label>Teléfono (opcional)</label>
+                    <input name="phone" placeholder="+591 7XXXXXXX" value={form.phone} onChange={handle} />
+                  </div>
+                </>
+              )}
+              <div className="form-group">
+                <label>Email</label>
+                <input name="email" type="email" placeholder="correo@ejemplo.com" value={form.email} onChange={handle} required />
+              </div>
+              <div className="form-group">
+                <label>Contraseña</label>
+                <input name="password" type="password" placeholder="••••••••" value={form.password} onChange={handle} required minLength={6} />
+              </div>
+              <button className="btn btn-primary btn-full" disabled={loading}>
+                {loading ? "⏳ Procesando..." : tab === "login" ? "🔑 Ingresar" : "✅ Registrarse"}
+              </button>
+            </form>
+            {tab === "login" && (
+              <div className="alert alert-info" style={{marginTop:12,fontSize:"0.82rem"}}>
+                <strong>Demo:</strong> demo@dolarapp.bo / password123
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    };
+
+    // ─── Exchange Rates (RF1) ─────────────────────────────────────────────────
+    const RatesTab = () => {
+      const { user } = useAuth();
+      const [rates, setRates] = useState(null);
+      const [edit, setEdit] = useState(false);
+      const [form, setForm] = useState({});
+      const [msg, setMsg] = useState("");
+      const [err, setErr] = useState("");
+
+      const fetchRates = useCallback(async () => {
+        try {
+          const data = await apiCall("/rates");
+          setRates(data.rates);
+          setForm({
+            referencial: data.rates.referencial.value,
+            paralelo: data.rates.paralelo.value,
+            librecambista: data.rates.librecambista.value,
+          });
+        } catch {}
+      }, []);
+
+      useEffect(() => { fetchRates(); const t = setInterval(fetchRates, 30000); return () => clearInterval(t); }, [fetchRates]);
+
+      const saveRates = async (e) => {
+        e.preventDefault(); setErr(""); setMsg("");
+        try {
+          await apiCall("/rates", { method: "PUT", body: JSON.stringify(form) });
+          setMsg("✅ Tipos de cambio actualizados correctamente");
+          setEdit(false); fetchRates();
+        } catch (er) { setErr(er.message); }
+      };
+
+      if (!rates) return <div className="spinner"/>;
+
+      const rateData = [
+        { key: "referencial", label: "Dólar Referencial", sub: "Tipo de cambio oficial BCB", cls: "", icon: "🏦" },
+        { key: "paralelo", label: "Dólar Paralelo", sub: "Mercado informal", cls: "paralelo", icon: "💱" },
+        { key: "librecambista", label: "Dólar Librecambista", sub: "Casas de cambio", cls: "librecambista", icon: "🏪" },
+      ];
+
+      return (
+        <div>
+          <div className="section-header">
+            <h2 className="section-title">📊 Tipos de Cambio</h2>
+            <div style={{display:"flex",gap:8,alignItems:"center"}}>
+              <span className="update-time">🔄 Actualización cada 30s</span>
+              {user && <button className="btn btn-outline btn-sm" onClick={() => setEdit(!edit)}>{edit ? "Cancelar" : "✏️ Actualizar"}</button>}
+            </div>
+          </div>
+
+          {msg && <div className="alert alert-success">{msg}</div>}
+          {err && <div className="alert alert-error">⚠️ {err}</div>}
+
+          <div className="grid-3">
+            {rateData.map(({ key, label, sub, cls, icon }) => (
+              <div key={key} className={`rate-card ${cls}`}>
+                <div className="rate-label">{icon} {label}</div>
+                <div className="rate-value">Bs. {rates[key]?.value?.toFixed(2)}</div>
+                <div className="rate-sub">{sub}</div>
+                <div className="rate-sub" style={{marginTop:4}}>
+                  1 USD = Bs. {rates[key]?.value?.toFixed(4)}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {edit && (
+            <div className="card" style={{marginTop:16}}>
+              <div className="card-title">✏️ Actualizar Tipos de Cambio</div>
+              <form onSubmit={saveRates}>
+                <div className="form-row">
+                  {rateData.map(({ key, label }) => (
+                    <div key={key} className="form-group">
+                      <label>{label} (Bs.)</label>
+                      <input type="number" step="0.01" min="0.01" value={form[key] || ""}
+                        onChange={e => setForm({...form, [key]: e.target.value})} required />
+                    </div>
+                  ))}
+                </div>
+                <button className="btn btn-success" type="submit">💾 Guardar Cambios</button>
+              </form>
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    // ─── Offers (RF2 & RF3) ───────────────────────────────────────────────────
+    const OffersTab = () => {
+      const { user } = useAuth();
+      const [offers, setOffers] = useState([]);
+      const [loading, setLoading] = useState(true);
+      const [showForm, setShowForm] = useState(false);
+      const [filters, setFilters] = useState({ type: "", city: "" });
+      const [form, setForm] = useState({ type: "venta", amount: "", rate: "", city: "", description: "", contactMethod: "telefono", contactInfo: "" });
+      const [msg, setMsg] = useState(""); const [err, setErr] = useState("");
+      const [pagination, setPagination] = useState({});
+
+      const fetchOffers = useCallback(async () => {
+        setLoading(true);
+        try {
+          const params = Object.fromEntries(Object.entries(filters).filter(([,v]) => v));
+          const data = await apiCall("/offers?" + new URLSearchParams(params));
+          setOffers(data.offers); setPagination(data.pagination);
+        } catch {}
+        finally { setLoading(false); }
+      }, [filters]);
+
+      useEffect(() => { fetchOffers(); }, [fetchOffers]);
+
+      const submitOffer = async (e) => {
+        e.preventDefault(); setErr(""); setMsg("");
+        try {
+          await apiCall("/offers", { method: "POST", body: JSON.stringify(form) });
+          setMsg("✅ Oferta publicada exitosamente");
+          setShowForm(false); fetchOffers();
+          setForm({ type: "venta", amount: "", rate: "", city: "", description: "", contactMethod: "telefono", contactInfo: "" });
+        } catch (er) { setErr(er.message); }
+      };
+
+      const deleteOffer = async (id) => {
+        if (!window.confirm("¿Eliminar esta oferta?")) return;
+        try { await apiCall(`/offers/${id}`, { method: "DELETE" }); fetchOffers(); }
+        catch (er) { alert(er.message); }
+      };
+
+      const contactOffer = (offer) => {
+        if (offer.contactMethod === "telefono") window.open(`tel:${offer.contactInfo}`);
+        else alert(`📱 Contactar a ${offer.userName}\nMétodo: ${offer.contactMethod}\nInfo: ${offer.contactInfo || "No disponible"}`);
+      };
+
+      return (
+        <div>
+          <div className="section-header">
+            <h2 className="section-title">📋 Mercado de Cambio</h2>
+            {user && <button className="btn btn-primary btn-sm" onClick={() => setShowForm(!showForm)}>
+              {showForm ? "✕ Cancelar" : "➕ Publicar Oferta"}
+            </button>}
+          </div>
+
+          {msg && <div className="alert alert-success">{msg}</div>}
+          {err && <div className="alert alert-error">⚠️ {err}</div>}
+
+          {showForm && (
+            <div className="card" style={{marginBottom:16}}>
+              <div className="card-title">📢 Nueva Oferta</div>
+              <form onSubmit={submitOffer}>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Tipo de Operación</label>
+                    <select value={form.type} onChange={e => setForm({...form, type: e.target.value})}>
+                      <option value="venta">🔵 Vendo Dólares</option>
+                      <option value="compra">🟢 Compro Dólares</option>
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label>Monto (USD)</label>
+                    <input type="number" min="1" step="0.01" placeholder="500" value={form.amount}
+                      onChange={e => setForm({...form, amount: e.target.value})} required />
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Tipo de Cambio (Bs. por USD)</label>
+                    <input type="number" min="0.01" step="0.01" placeholder="8.50" value={form.rate}
+                      onChange={e => setForm({...form, rate: e.target.value})} required />
+                  </div>
+                  <div className="form-group">
+                    <label>Ciudad</label>
+                    <input placeholder="La Paz, Santa Cruz, Cochabamba..." value={form.city}
+                      onChange={e => setForm({...form, city: e.target.value})} required />
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Método de Contacto</label>
+                    <select value={form.contactMethod} onChange={e => setForm({...form, contactMethod: e.target.value})}>
+                      <option value="telefono">📞 Teléfono</option>
+                      <option value="whatsapp">💬 WhatsApp</option>
+                      <option value="chat">💬 Chat en app</option>
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label>Información de Contacto</label>
+                    <input placeholder="+591 7XXXXXXX" value={form.contactInfo}
+                      onChange={e => setForm({...form, contactInfo: e.target.value})} />
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label>Descripción adicional (opcional)</label>
+                  <textarea placeholder="Billetes físicos, transferencia bancaria, etc." value={form.description}
+                    onChange={e => setForm({...form, description: e.target.value})} />
+                </div>
+                <button className="btn btn-primary" type="submit">📢 Publicar Oferta</button>
+              </form>
+            </div>
+          )}
+
+          <div className="filters">
+            <select value={filters.type} onChange={e => setFilters({...filters, type: e.target.value})}>
+              <option value="">Todos los tipos</option>
+              <option value="compra">🟢 Compra</option>
+              <option value="venta">🔵 Venta</option>
+            </select>
+            <input placeholder="🔍 Filtrar por ciudad..." value={filters.city}
+              onChange={e => setFilters({...filters, city: e.target.value})} />
+            <button className="btn btn-outline btn-sm" onClick={fetchOffers}>🔄 Actualizar</button>
+          </div>
+
+          {loading ? <div className="spinner"/> : offers.length === 0 ? (
+            <div className="empty">
+              <div className="empty-icon">📭</div>
+              <p>No hay ofertas disponibles</p>
+              {user && <p style={{marginTop:8,fontSize:"0.85rem"}}>Sé el primero en publicar una oferta</p>}
+            </div>
+          ) : (
+            <>
+              <p style={{fontSize:"0.82rem",color:"var(--text-muted)",marginBottom:12}}>
+                {pagination.total} oferta(s) encontrada(s)
+              </p>
+              <div className="grid-3">
+                {offers.map(offer => (
+                  <div key={offer.id} className={`offer-card ${offer.type}`}>
+                    <span className={`offer-type-badge ${offer.type === "compra" ? "badge-compra" : "badge-venta"}`}>
+                      {offer.type === "compra" ? "🟢 COMPRA" : "🔵 VENTA"}
+                    </span>
+                    <div className="offer-amount">USD {offer.amount?.toLocaleString()}</div>
+                    <div className="offer-rate">💱 Bs. {offer.rate?.toFixed(2)} por dólar</div>
+                    <div className="offer-meta">
+                      <span>📍 {offer.city}</span>
+                      <span>👤 {offer.userName}</span>
+                    </div>
+                    {offer.description && <p style={{fontSize:"0.82rem",color:"var(--text-muted)",marginTop:8}}>{offer.description}</p>}
+                    <div className="offer-actions">
+                      {user && user.id !== offer.userId && (
+                        <button className="btn btn-success btn-sm" onClick={() => contactOffer(offer)}>
+                          📞 Contactar
+                        </button>
+                      )}
+                      {user && user.id === offer.userId && (
+                        <button className="btn btn-danger btn-sm" onClick={() => deleteOffer(offer.id)}>
+                          🗑️ Eliminar
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      );
+    };
+
+    // ─── Calculator ───────────────────────────────────────────────────────────
+    const CalculatorTab = () => {
+      const [form, setForm] = useState({ amount: "", fromCurrency: "BOB", toCurrency: "USD", rateType: "referencial" });
+      const [result, setResult] = useState(null);
+      const [err, setErr] = useState("");
+
+      const calculate = async (e) => {
+        e.preventDefault(); setErr(""); setResult(null);
+        try {
+          const data = await apiCall("/calculate", { method: "POST", body: JSON.stringify(form) });
+          setResult(data);
+        } catch (er) { setErr(er.message); }
+      };
+
+      const swap = () => setForm(f => ({ ...f, fromCurrency: f.toCurrency, toCurrency: f.fromCurrency }));
+
+      const rateNames = { referencial: "🏦 Referencial (BCB)", paralelo: "💱 Paralelo", librecambista: "🏪 Librecambista" };
+
+      return (
+        <div style={{maxWidth:520,margin:"0 auto"}}>
+          <div className="section-header">
+            <h2 className="section-title">🧮 Calculadora de Divisas</h2>
+          </div>
+          <div className="card">
+            {err && <div className="alert alert-error">⚠️ {err}</div>}
+            <form onSubmit={calculate}>
+              <div className="form-group">
+                <label>Monto a convertir</label>
+                <input type="number" min="0.01" step="0.01" placeholder="100"
+                  value={form.amount} onChange={e => setForm({...form, amount: e.target.value})} required />
+              </div>
+              <div className="form-row" style={{alignItems:"center"}}>
+                <div className="form-group">
+                  <label>De</label>
+                  <select value={form.fromCurrency} onChange={e => setForm({...form, fromCurrency: e.target.value})}>
+                    <option value="BOB">🇧🇴 BOB – Boliviano</option>
+                    <option value="USD">🇺🇸 USD – Dólar</option>
+                  </select>
+                </div>
+                <div style={{textAlign:"center",paddingTop:20}}>
+                  <button type="button" className="btn btn-outline btn-sm" onClick={swap}>⇄</button>
+                </div>
+                <div className="form-group">
+                  <label>A</label>
+                  <select value={form.toCurrency} onChange={e => setForm({...form, toCurrency: e.target.value})}>
+                    <option value="USD">🇺🇸 USD – Dólar</option>
+                    <option value="BOB">🇧🇴 BOB – Boliviano</option>
+                  </select>
+                </div>
+              </div>
+              <div className="form-group">
+                <label>Tipo de Cambio a usar</label>
+                <select value={form.rateType} onChange={e => setForm({...form, rateType: e.target.value})}>
+                  {Object.entries(rateNames).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </select>
+              </div>
+              <button className="btn btn-primary btn-full" type="submit">💱 Calcular Conversión</button>
+            </form>
+
+            {result && (
+              <div className="calc-result">
+                <div className="label">{result.amount} {result.fromCurrency} equivale a:</div>
+                <div className="amount">{result.result.toLocaleString("es-BO", {minimumFractionDigits:2})} {result.toCurrency}</div>
+                <div className="label" style={{marginTop:8}}>Tipo de cambio usado: Bs. {result.rate} ({result.rateType})</div>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    };
+
+    // ─── My Offers ────────────────────────────────────────────────────────────
+    const MyOffersTab = () => {
+      const [offers, setOffers] = useState([]);
+      const [loading, setLoading] = useState(true);
+
+      useEffect(() => {
+        apiCall("/offers/user/my")
+          .then(data => setOffers(data.offers))
+          .catch(() => {})
+          .finally(() => setLoading(false));
+      }, []);
+
+      const deleteOffer = async (id) => {
+        if (!window.confirm("¿Eliminar esta oferta?")) return;
+        await apiCall(`/offers/${id}`, { method: "DELETE" });
+        setOffers(o => o.filter(x => x.id !== id));
+      };
+
+      if (loading) return <div className="spinner"/>;
+
+      return (
+        <div>
+          <h2 className="section-title" style={{marginBottom:16}}>📁 Mis Ofertas</h2>
+          {offers.length === 0 ? (
+            <div className="empty">
+              <div className="empty-icon">📭</div>
+              <p>No tienes ofertas publicadas</p>
+            </div>
+          ) : (
+            <div className="grid-3">
+              {offers.map(offer => (
+                <div key={offer.id} className={`offer-card ${offer.type}`} style={{opacity: offer.active ? 1 : 0.5}}>
+                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+                    <span className={`offer-type-badge ${offer.type === "compra" ? "badge-compra" : "badge-venta"}`}>
+                      {offer.type === "compra" ? "🟢 COMPRA" : "🔵 VENTA"}
+                    </span>
+                    {!offer.active && <span style={{fontSize:"0.75rem",color:"var(--text-muted)"}}>INACTIVA</span>}
+                  </div>
+                  <div className="offer-amount">USD {offer.amount?.toLocaleString()}</div>
+                  <div className="offer-rate">💱 Bs. {offer.rate?.toFixed(2)} por dólar</div>
+                  <div className="offer-meta"><span>📍 {offer.city}</span></div>
+                  {offer.active && (
+                    <div className="offer-actions">
+                      <button className="btn btn-danger btn-sm" onClick={() => deleteOffer(offer.id)}>🗑️ Eliminar</button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    // ─── Main App ─────────────────────────────────────────────────────────────
+    const App = () => {
+      const { user, logout } = useAuth();
+      const [tab, setTab] = useState("rates");
+
+      if (!user) return <AuthScreen />;
+
+      const tabs = [
+        { key: "rates", label: "📊 Tipos de Cambio" },
+        { key: "offers", label: "🏪 Mercado" },
+        { key: "calculator", label: "🧮 Calculadora" },
+        { key: "myoffers", label: "📁 Mis Ofertas" },
+      ];
+
+      return (
+        <>
+          <nav className="navbar">
+            <div className="navbar-brand"><span>💵</span> DólarApp</div>
+            <div className="nav-actions">
+              <span className="nav-user">👤 {user.name}</span>
+              <button className="btn btn-sm" style={{background:"rgba(255,255,255,0.2)",color:"white"}} onClick={logout}>
+                🚪 Salir
+              </button>
+            </div>
+          </nav>
+          <div className="container">
+            <div className="tabs">
+              {tabs.map(t => (
+                <button key={t.key} className={`tab ${tab === t.key ? "active" : ""}`} onClick={() => setTab(t.key)}>
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            {tab === "rates" && <RatesTab />}
+            {tab === "offers" && <OffersTab />}
+            {tab === "calculator" && <CalculatorTab />}
+            {tab === "myoffers" && <MyOffersTab />}
+          </div>
+        </>
+      );
+    };
+
+    const Root = () => (
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    );
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<Root />);
+  </script>
+</body>
+</html>
